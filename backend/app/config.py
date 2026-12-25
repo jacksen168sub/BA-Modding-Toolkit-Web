@@ -1,8 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 jacksen168sub
 
+import logging
 from pathlib import Path
 from pydantic_settings import BaseSettings
+
+logger = logging.getLogger(__name__)
+
+# Exposure levels for the bundled nginx version (NGINX_VERSION_VISIBILITY).
+#   footer - /api/version carries the nginx version and the footer renders it
+#   api    - /api/version carries the nginx version, the footer leaves it out
+#   hidden - /api/version returns nginx as null
+NGINX_VERSION_VISIBILITIES = ("footer", "api", "hidden")
+NGINX_VERSION_VISIBILITY_DEFAULT = "api"
 
 
 # Individual facets of GET /api/status that STATUS_REDACT can blank out.
@@ -106,7 +116,14 @@ class Settings(BaseSettings):
     #   STATUS_REDACT=host,paths,version,container
     #   STATUS_REDACT=all
     STATUS_REDACT: str = ""
-    
+
+    # How far the bundled nginx version travels, see NGINX_VERSION_VISIBILITIES
+    # above for the values. Empty or unrecognised values fall back to the default.
+    #   NGINX_VERSION_VISIBILITY=footer
+    #   NGINX_VERSION_VISIBILITY=api
+    #   NGINX_VERSION_VISIBILITY=hidden
+    NGINX_VERSION_VISIBILITY: str = NGINX_VERSION_VISIBILITY_DEFAULT
+
     # CORS settings
     CORS_ORIGINS: str = "*"  # Comma-separated list of allowed origins, e.g., "https://example.com,https://www.example.com"
     CORS_ALLOW_CREDENTIALS: bool = True
@@ -166,6 +183,25 @@ class Settings(BaseSettings):
             elif token in STATUS_REDACTABLE_FACETS:
                 resolved.add(token)
         return resolved
+
+    @property
+    def nginx_version_visibility(self) -> str:
+        """Resolve NGINX_VERSION_VISIBILITY into one of the known levels.
+
+        Empty and unknown values fall back to the default level so the
+        response always carries a defined shape.
+        """
+        raw = (self.NGINX_VERSION_VISIBILITY or "").strip().lower()
+        if not raw:
+            return NGINX_VERSION_VISIBILITY_DEFAULT
+        if raw not in NGINX_VERSION_VISIBILITIES:
+            logger.warning(
+                "Unknown NGINX_VERSION_VISIBILITY=%r, using %r",
+                self.NGINX_VERSION_VISIBILITY,
+                NGINX_VERSION_VISIBILITY_DEFAULT,
+            )
+            return NGINX_VERSION_VISIBILITY_DEFAULT
+        return raw
 
     @property
     def upload_rules_file(self) -> Path | None:

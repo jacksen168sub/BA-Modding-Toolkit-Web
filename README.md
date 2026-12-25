@@ -161,7 +161,7 @@ The `-api` / `-web` suffixes ride on every tag of the table: `v0.6.2-api`, `ngin
 Which nginx a given image carries:
 
 ```bash
-curl -s localhost/api/version        # {"version":"v0.6.2","nginx":"1.30.7",...}
+curl -s localhost/api/version        # {"version":"v0.6.2","nginx":"1.30.7","nginx_footer":false,...}
 docker inspect ghcr.io/jacksen168sub/ba-modding-toolkit-web:latest \
   --format '{{ index .Config.Labels "org.opencontainers.image.nginx.version" }}'
 ```
@@ -261,6 +261,7 @@ Backend configuration is located in `backend/app/config.py`, supports environmen
 | CLI_COMPRESSION | Bundle compression method (lzma, lz4, original, none) | lzma |
 | STATUS_CONTAINER_AWARE | Report this container's cgroup limits rather than the host's totals | true |
 | STATUS_REDACT | Comma-separated facets to hide from `/api/status` | (empty) |
+| NGINX_VERSION_VISIBILITY | Where the bundled nginx version is exposed: `footer`, `api`, or `hidden` | api |
 
 ### Hiding information on the status page
 
@@ -310,6 +311,26 @@ STATUS_REDACT=all
 Inside a container, CPU and memory are reported against the container's own
 cgroup quota, so the figures match the resources you actually allocated.
 `STATUS_CONTAINER_AWARE=false` restores host-wide reporting.
+
+### Bundled nginx version exposure
+
+`GET /api/version` and the footer can be tuned separately through
+`NGINX_VERSION_VISIBILITY`:
+
+| Value | `nginx` in `/api/version` | `nginx_footer` | Footer |
+|-------|---------------------------|----------------|--------|
+| `footer` | version | `true` | renders `· nginx <version>` |
+| `api` (default) | version | `false` | leaves it out |
+| `hidden` | `null` | `false` | leaves it out |
+
+Empty and unrecognised values fall back to `api`. The application version and
+commit stay in `/api/version` at every level. `server_tokens off` in `nginx.conf`
+keeps the version out of HTTP response headers and nginx error pages.
+
+This switch is independent of `STATUS_REDACT`: `STATUS_REDACT=version` governs
+`GET /api/status` only. Image tags (`nginx-<version>`) and the
+`org.opencontainers.image.nginx.version` label still record the bundled nginx
+version for operators.
 
 ## Custom page injection
 

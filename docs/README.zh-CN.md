@@ -180,6 +180,7 @@ BA-Modding-Toolkit-Web/
 | CLI_COMPRESSION | Bundle 压缩方式 (lzma, lz4, original, none) | lz4 |
 | STATUS_CONTAINER_AWARE | 读取本容器的 cgroup 限额，而非宿主机总量 | true |
 | STATUS_REDACT | 需要从 `/api/status` 中隐去的细项，逗号分隔 | （空） |
+| NGINX_VERSION_VISIBILITY | 内置 nginx 版本的暴露层级：`footer`、`api` 或 `hidden` | api |
 
 ### 隐去状态页上的信息
 
@@ -226,6 +227,23 @@ STATUS_REDACT=all
 
 在容器中运行时，CPU 与内存按容器自身的 cgroup 限额统计，与实际分配的资源
 一致。设置 `STATUS_CONTAINER_AWARE=false` 可恢复为宿主机口径。
+
+### 内置 nginx 版本的暴露层级
+
+`GET /api/version` 与页脚分开控制，由 `NGINX_VERSION_VISIBILITY` 决定：
+
+| 取值 | `/api/version` 的 `nginx` | `nginx_footer` | 页脚 |
+|------|---------------------------|----------------|------|
+| `footer` | 版本号 | `true` | 渲染 `· nginx <版本>` |
+| `api`（默认） | 版本号 | `false` | 不显示 |
+| `hidden` | `null` | `false` | 不显示 |
+
+空值与无法识别的取值回落为 `api`。各层级下 `/api/version` 均保留应用版本号与提交哈希。
+`nginx.conf` 中的 `server_tokens off` 使 HTTP 响应头与 nginx 错误页不带版本号。
+
+该开关与 `STATUS_REDACT` 相互独立：`STATUS_REDACT=version` 只作用于 `GET /api/status`。
+镜像 tag（`nginx-<版本>`）与 `org.opencontainers.image.nginx.version` 标签仍为运维
+记录内置 nginx 版本。
 
 ## 自定义页面注入
 

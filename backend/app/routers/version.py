@@ -5,6 +5,8 @@ import tomllib
 from pathlib import Path
 from fastapi import APIRouter
 
+from ..config import settings
+
 router = APIRouter(tags=["Version"])
 
 # Cache version info
@@ -99,13 +101,22 @@ def get_version_info():
     return result
 
 
+def build_version_payload(info: dict, visibility: str) -> dict:
+    """Shape the /api/version response for a given NGINX_VERSION_VISIBILITY level.
+
+    `nginx` is the version the client can read; `nginx_footer` tells the
+    frontend whether the footer renders it.
+    """
+    return {
+        "tag": info.get("tag"),
+        "commit": info.get("commit"),
+        "version": info.get("version"),
+        "nginx": None if visibility == "hidden" else info.get("nginx"),
+        "nginx_footer": visibility == "footer",
+    }
+
+
 @router.get("/version")
 def get_version():
     """Get application version info."""
-    info = get_version_info()
-    return {
-        "tag": info["tag"],
-        "commit": info["commit"],
-        "version": info["version"],
-        "nginx": info.get("nginx")
-    }
+    return build_version_payload(get_version_info(), settings.nginx_version_visibility)

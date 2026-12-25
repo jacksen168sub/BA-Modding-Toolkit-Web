@@ -37,6 +37,11 @@ services:
       # plus the shorthands "system" (= cpu,memory,disk) and "all".
       # Default is to hide nothing.
       # - STATUS_REDACT=cpu,memory,disk,paths
+      # How far the bundled nginx version travels. Any of:
+      #   footer  shown in the footer and returned by /api/version
+      #   api     returned by /api/version, omitted from the footer (default)
+      #   hidden  omitted from both
+      # - NGINX_VERSION_VISIBILITY=api
       # CORS settings (optional, defaults to allow all origins)
       # - CORS_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
       # - CORS_ALLOW_CREDENTIALS=true
