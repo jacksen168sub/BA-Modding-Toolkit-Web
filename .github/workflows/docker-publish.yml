@@ -131,7 +131,7 @@ jobs:
         run: |
           set -eu
           docker network create bamt-smoke
-          docker run -d --name smoke-api --network bamt-smoke bamt:smoke-api
+          docker run -d --name smoke-api --network bamt-smoke --network-alias api bamt:smoke-api
           docker run -d --name smoke-web --network bamt-smoke -p 8081:80 \
             -e BACKEND_UPSTREAM=api:8000 bamt:smoke-web
           cleanup() {
