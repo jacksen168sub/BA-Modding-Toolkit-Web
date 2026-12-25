@@ -15,9 +15,9 @@ updates:
       prefix: "chore(docker)"
     labels:
       - dependencies
-    # `nginx=1.30.6-*` is an apt pin inside a RUN step; Dependabot cannot see it
-    # (and must not try). The frontend image tag (Dockerfile.frontend) IS tracked
-    # here, because that one is a plain `FROM nginx:1.30.6`.
+    # Dependabot covers the plain base images (node / python). The nginx pin is
+    # an ENV in the Dockerfile (nginx-runtime stage) and is tracked by Renovate's
+    # custom manager in renovate.json instead.
     ignore:
       - dependency-name: "ghcr.io/astral-sh/uv"
 

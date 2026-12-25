@@ -1,8 +1,9 @@
 #!/bin/sh
 # Renders the pristine frontend template into the nginx web root at every container start,
-# injecting operator-supplied HTML into the page. Re-rendering from the template keeps this
-# idempotent: change the injection, restart the container, and the new content takes effect.
-# With nothing configured this is a plain copy.
+# injecting operator-supplied HTML into the page, and writes /etc/nginx/upstream.conf for
+# the API backend. Re-rendering from the template keeps this idempotent: change the
+# injection, restart the container, and the new content takes effect. With nothing
+# configured this is a plain copy.
 set -e
 
 TEMPLATE_DIR=/opt/frontend-template
@@ -15,8 +16,19 @@ if [ -d "$TEMPLATE_DIR" ]; then
 
     python - "$WEB_ROOT/index.html" <<'PY'
 import os
+import re
 import sys
 from pathlib import Path
+
+# The single image reaches the API over loopback; a separated web container reaches
+# it through BACKEND_UPSTREAM (e.g. api:8000, set in docker-compose.split.yml).
+backend = os.environ.get("BACKEND_UPSTREAM", "127.0.0.1:8000")
+if not re.fullmatch(r"[A-Za-z0-9._:\[\]-]+", backend):
+    sys.exit(f"docker-entrypoint: invalid BACKEND_UPSTREAM: {backend!r}")
+Path("/etc/nginx/upstream.conf").write_text(
+    f"upstream bamt_backend {{\n    server {backend};\n}}\n",
+    encoding="utf-8",
+)
 
 index = Path(sys.argv[1])
 if not index.is_file():
