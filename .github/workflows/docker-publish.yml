@@ -286,12 +286,16 @@ jobs:
 
       # 3) Release notes - generated, never hand-written.
       - name: Build release notes
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_REPONAME: ${{ vars.DOCKERHUB_REPONAME }}
         run: |
           set -eu
           REF="$GITHUB_REF_NAME"
           # Registry references must be lowercase; $GITHUB_REPOSITORY keeps the
           # repo's real casing (BA-Modding-Toolkit-Web) and docker rejects it.
           GHCR_REPO="ghcr.io/${GITHUB_REPOSITORY,,}"
+          DOCKERHUB_REPO="${DOCKERHUB_USERNAME:-jacksen168}/${DOCKERHUB_REPONAME:-ba-modding-toolkit-web}"
           digest=$(docker buildx imagetools inspect \
             "$GHCR_REPO:$REF" --format '{{.Manifest.Digest}}')
           digest_api=$(docker buildx imagetools inspect \
@@ -319,12 +323,22 @@ jobs:
             echo
             echo "### 镜像"
             echo
+            echo "**GHCR**"
+            echo
             echo "- \`$GHCR_REPO:$REF\` / \`:latest\`"
             echo "- digest \`$digest\`"
             echo "- \`$GHCR_REPO:$REF-api\` / \`:latest-api\`"
             echo "- digest \`$digest_api\`"
             echo "- \`$GHCR_REPO:$REF-web\` / \`:latest-web\`"
             echo "- digest \`$digest_web\`"
+            echo
+            echo "**Docker Hub** — https://hub.docker.com/r/$DOCKERHUB_REPO"
+            echo
+            echo "- \`$DOCKERHUB_REPO:$REF\` / \`:latest\`"
+            echo "- \`$DOCKERHUB_REPO:$REF-api\` / \`:latest-api\`"
+            echo "- \`$DOCKERHUB_REPO:$REF-web\` / \`:latest-web\`"
+            echo
+            echo "两处仓库内容 digest 相同，digest 见上方 GHCR 列表。"
             echo
             echo "\`latest\`、\`:latest-api\`、\`:latest-web\` 已随本次移动，用 latest 部署的实例会无感升级（安全补丁类变更）。"
           } > /tmp/notes.md

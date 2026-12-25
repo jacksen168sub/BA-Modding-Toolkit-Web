@@ -108,7 +108,7 @@ Visit http://localhost
 
 #### Docker Hub
 
-Also available on Docker Hub:
+Also available on Docker Hub: [`jacksen168/ba-modding-toolkit-web`](https://hub.docker.com/r/jacksen168/ba-modding-toolkit-web)
 
 ```bash
 docker pull jacksen168/ba-modding-toolkit-web:latest
