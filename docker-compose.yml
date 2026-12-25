@@ -1,3 +1,5 @@
+# Single image: nginx + FastAPI under supervisord on one port.
+# Split deployment (separate web + api containers) lives in docker-compose.split.yml.
 version: '3.8'
 services:
   ba-modding-toolkit-web:

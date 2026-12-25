@@ -2,8 +2,9 @@
 # Install nginx from the official nginx.org apt repository, pinned to the given version.
 #
 # Used by two places in the Dockerfile so they cannot drift:
-#   * CI-only  `nginx-probe` stage  -> proves a candidate version installs
-#   * production stage              -> installs the locked version
+#   * CI-only  `nginx-probe` stage   -> proves a candidate version installs
+#   * `nginx-runtime` stage          -> installs the locked version for the web
+#                                       and all-in-one targets
 #
 # Usage: nginx-apt-install.sh <nginx-version>      e.g.  nginx-apt-install.sh 1.30.6
 # The version is matched as `<version>-*` so the Debian revision (e.g. -1~bookworm)

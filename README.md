@@ -114,6 +114,33 @@ Also available on Docker Hub:
 docker pull jacksen168/ba-modding-toolkit-web:latest
 ```
 
+#### Split deployment (separate web and api images)
+
+The same Dockerfile also builds two smaller targets for deployments that run the tiers
+apart: `web` (nginx + built site, no Python app) and `api` (FastAPI + upstream CLI, no
+nginx). Start both containers:
+
+```bash
+docker compose -f docker-compose.split.yml up -d --build
+```
+
+Pre-built images carry the same tags with an `-api` / `-web` suffix, e.g.
+`ghcr.io/jacksen168sub/ba-modding-toolkit-web:latest-api` and `:latest-web`.
+
+| Service | Target | Port | What it carries |
+|---------|--------|------|-----------------|
+| `api` | `--target api` | 8000 (internal) | FastAPI backend, SQLite database, `./storage` + `./data` volumes |
+| `web` | `--target web` | 80 (compose maps 8200) | nginx, built frontend, page injection |
+
+The web container reads `BACKEND_UPSTREAM` (default `127.0.0.1:8000`) at start and writes
+it into `/etc/nginx/upstream.conf`; `docker-compose.split.yml` sets it to `api:8000`.
+
+Page injection runs in the web container: mount `./data` there (read-only) for
+`inject-head.html` / `inject-body.html`, or set `INJECT_HEAD_HTML` / `INJECT_BODY_HTML`.
+
+The api image ships no nginx, so in a split deployment `/api/version` reports
+`"nginx": null` and the footer omits the nginx part.
+
 ## Image tags & nginx updates
 
 ### What the tags mean
@@ -123,6 +150,11 @@ docker pull jacksen168/ba-modding-toolkit-web:latest
 | `latest` | newest publish of either kind below | CI |
 | `v0.6.2` | application release (code changed) | a human, by pushing a `v*` tag |
 | `nginx-1.30.7` | **runtime patch only** — same application code, newer nginx | CI, after a human merges the bot PR |
+| `*-api`, `latest-api` | split deployment: API-only image (`--target api`) | CI, with every release above |
+| `*-web`, `latest-web` | split deployment: static web image (`--target web`) | CI, with every release above |
+
+The `-api` / `-web` suffixes ride on every tag of the table: `v0.6.2-api`, `nginx-1.30.7-web`,
+`latest-api`, and so on. The unsuffixed tag stays the single all-in-one image.
 
 `latest` moves on **both** kinds of release, so anything tracking `latest` picks up nginx security patches automatically. If you pin a `v*` tag instead, you keep that exact build forever and only get nginx fixes by moving tags.
 

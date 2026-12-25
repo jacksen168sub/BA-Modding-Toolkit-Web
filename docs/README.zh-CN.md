@@ -114,6 +114,28 @@ docker run -d \
 docker pull jacksen168/ba-modding-toolkit-web:latest
 ```
 
+#### 分离部署（web 与 api 分镜像）
+
+同一个 Dockerfile 另外产出两个 target，供前后端分容器部署：`web`（nginx + 构建好的前端，不带 Python 应用）与 `api`（FastAPI + 上游 CLI，不带 nginx）。起两个容器：
+
+```bash
+docker compose -f docker-compose.split.yml up -d --build
+```
+
+预构建镜像在同样的 tag 上加 `-api` / `-web` 后缀，例如
+`ghcr.io/jacksen168sub/ba-modding-toolkit-web:latest-api` 与 `:latest-web`。
+
+| 服务 | 构建 target | 端口 | 内容 |
+|------|-------------|------|------|
+| `api` | `--target api` | 8000（容器内） | FastAPI 后端、SQLite 数据库，挂载 `./storage` 与 `./data` |
+| `web` | `--target web` | 80（compose 映射 8200） | nginx、构建好的前端、页面注入 |
+
+web 容器启动时读取 `BACKEND_UPSTREAM`（默认 `127.0.0.1:8000`）并写入 `/etc/nginx/upstream.conf`；`docker-compose.split.yml` 里设为 `api:8000`。
+
+页面注入在 web 容器上生效：把 `./data` 只读挂给它以提供 `inject-head.html` / `inject-body.html`，或设置 `INJECT_HEAD_HTML` / `INJECT_BODY_HTML`。
+
+api 镜像不含 nginx，分离部署下 `/api/version` 的 `nginx` 为 `null`，页脚不显示 nginx 部分。
+
 ## 项目结构
 
 ```

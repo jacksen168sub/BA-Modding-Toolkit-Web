@@ -1,0 +1,41 @@
+version: '3.8'
+services:
+  api:
+    build:
+      context: .
+      target: api
+      args:
+        GIT_TAG: ${GIT_TAG:-}
+        GIT_COMMIT: ${GIT_COMMIT:-}
+    volumes:
+      - ./storage:/app/storage
+      - ./data:/app/data
+    environment:
+      - DATABASE_URL=sqlite:///./data/bamt.db
+      - DEBUG=false
+      # Same backend variables as the single image: see docker-compose.yml.
+      # - UPLOAD_RULES_FILE=/app/data/upload-rules.json
+      # - STATUS_CONTAINER_AWARE=true
+      # - STATUS_REDACT=cpu,memory,disk,paths
+      # - CORS_ORIGINS=https://yourdomain.com
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "8200:80"
+    environment:
+      # API address nginx proxies /api and /health to. The compose network resolves
+      # the api service by name.
+      - BACKEND_UPSTREAM=api:8000
+      # Page injection: same variables/files as the single image. Files resolve
+      # under /app/data/inject-*.html (the ./data mount below is read-only).
+      # - INJECT_HEAD_HTML=...
+      # - INJECT_BODY_HTML=...
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      - api
+    restart: unless-stopped
